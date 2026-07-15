@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quote App</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+</head>
+<body>
+  <main class="card">
+    <h1>Quote App</h1>
+    <p class="subtitle">2-tier app: Flask (app tier) + PostgreSQL (data tier)</p>
+
+    <blockquote id="quote-text">Click the button to load a quote.</blockquote>
+    <p id="quote-author" class="author"></p>
+
+    <button id="new-quote-btn">New Quote</button>
+
+    <hr />
+
+    <h2>Add a Quote</h2>
+    <form id="quote-form">
+      <textarea id="quote-input" placeholder="Quote text" required></textarea>
+      <input id="author-input" type="text" placeholder="Author (optional)" />
+      <button type="submit">Save Quote</button>
+    </form>
+    <p id="form-message"></p>
+  </main>
+
+  <script>
+    const quoteText = document.getElementById('quote-text');
+    const quoteAuthor = document.getElementById('quote-author');
+    const newQuoteBtn = document.getElementById('new-quote-btn');
+    const form = document.getElementById('quote-form');
+    const quoteInput = document.getElementById('quote-input');
+    const authorInput = document.getElementById('author-input');
+    const formMessage = document.getElementById('form-message');
+
+    async function loadRandomQuote() {
+      quoteText.textContent = 'Loading...';
+      quoteAuthor.textContent = '';
+      try {
+        const res = await fetch('/api/quote/random');
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Failed to load quote');
+        quoteText.textContent = `"${data.text}"`;
+        quoteAuthor.textContent = `— ${data.author}`;
+      } catch (err) {
+        quoteText.textContent = 'Could not load a quote.';
+      }
+    }
+
+    newQuoteBtn.addEventListener('click', loadRandomQuote);
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      formMessage.textContent = '';
+      try {
+        const res = await fetch('/api/quotes', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            text: quoteInput.value,
+            author: authorInput.value,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Failed to save quote');
+        formMessage.textContent = 'Quote saved!';
+        quoteInput.value = '';
+        authorInput.value = '';
+      } catch (err) {
+        formMessage.textContent = err.message;
+      }
+    });
+
+    loadRandomQuote();
+  </script>
+</body>
+</html>
